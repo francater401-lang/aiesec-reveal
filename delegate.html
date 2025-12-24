@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Join the Reveal</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700&display=swap" rel="stylesheet">
+
+<style>
+/* === same styling you provided, unchanged === */
+html,body{margin:0;height:100%;overflow:hidden;font-family:Poppins,sans-serif;background:radial-gradient(circle at top,#0b3c5d,#020617 60%);color:#fff}
+.stage{display:flex;align-items:center;justify-content:center;height:100%}
+.card{padding:44px;border-radius:32px;background:rgba(15,23,42,.85);backdrop-filter:blur(14px);box-shadow:0 30px 80px rgba(0,0,0,.7);max-width:360px;width:100%;text-align:center}
+button{margin-top:28px;padding:16px 36px;border-radius:999px;border:none;font-weight:600;letter-spacing:.08em;background:linear-gradient(120deg,#00e676,#00b0ff);cursor:pointer}
+button:disabled{opacity:.6}
+.status,.countdown{margin-top:14px;font-size:.9rem}
+</style>
+</head>
+
+<body>
+<div class="stage">
+  <div class="card">
+    <h2>Be part of the reveal</h2>
+    <p>One tap. One moment.</p>
+
+    <button id="join">Join now</button>
+
+    <div class="status" id="status"></div>
+    <div class="countdown" id="countdown"></div>
+  </div>
+</div>
+
+<script>
+const WS_URL = "wss://YOUR-RENDER-URL.onrender.com";
+const ws = new WebSocket(WS_URL);
+
+const btn = document.getElementById("join");
+const statusEl = document.getElementById("status");
+const countdownEl = document.getElementById("countdown");
+
+let revealTime = null;
+
+btn.onclick = () => {
+  ws.send(JSON.stringify({ type: "JOIN" }));
+  btn.disabled = true;
+  btn.textContent = "Connected";
+};
+
+function startCountdown() {
+  const t = setInterval(() => {
+    const diff = revealTime - Date.now();
+    if (diff <= 0) {
+      countdownEl.textContent = "REVEALING…";
+      clearInterval(t);
+    } else {
+      countdownEl.textContent = `Reveal in ${Math.ceil(diff / 1000)}s`;
+    }
+  }, 300);
+}
+
+ws.onmessage = e => {
+  const msg = JSON.parse(e.data);
+  if (msg.type !== "STATE") return;
+
+  statusEl.textContent = `You are #${msg.count}`;
+
+  if (msg.revealTime && !revealTime) {
+    revealTime = msg.revealTime;
+    startCountdown();
+  }
+};
+</script>
+</body>
+</html>

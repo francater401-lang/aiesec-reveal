@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Live Reveal</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&display=swap" rel="stylesheet">
+
+<style>
+body{margin:0;height:100vh;display:flex;align-items:center;justify-content:center;font-family:Poppins;background:radial-gradient(circle at top,#0b3c5d,#050816);color:#fff}
+.shell{text-align:center}
+.count{margin-top:16px;font-size:1.1rem}
+.countdown{margin-top:10px;font-size:2rem;font-weight:700;letter-spacing:.2em}
+</style>
+</head>
+
+<body>
+<div class="shell">
+  <svg width="200" height="260" viewBox="0 0 200 260">
+    <defs>
+      <clipPath id="clip">
+        <path d="M100 10 C60 10 40 40 40 70 c0 30 20 50 40 60 v40 c0 20 -20 30 -30 40 -10 10 -10 30 10 30 h80 c20 0 20 -20 10 -30 -10 -10 -30 -20 -30 -40 v-40 c20 -10 40 -30 40 -60 0 -30 -20 -60 -60 -60 z"/>
+      </clipPath>
+      <linearGradient id="g" x1="0" y1="1" x2="0" y2="0">
+        <stop offset="0%" stop-color="#00e676"/>
+        <stop offset="100%" stop-color="#00b0ff"/>
+      </linearGradient>
+    </defs>
+    <rect id="fill" x="0" y="260" width="200" height="260" fill="url(#g)" clip-path="url(#clip)"/>
+  </svg>
+
+  <div class="count" id="count">0 joined</div>
+  <div class="countdown" id="countdown"></div>
+</div>
+
+<script>
+const WS_URL = "wss://YOUR-RENDER-URL.onrender.com";
+const ws = new WebSocket(WS_URL);
+
+const fill = document.getElementById("fill");
+const countEl = document.getElementById("count");
+const countdownEl = document.getElementById("countdown");
+
+let revealStarted = false;
+
+function updateCountdown(time) {
+  const loop = () => {
+    const diff = time - Date.now();
+    if (diff <= 0) {
+      countdownEl.textContent = "NOW";
+      return;
+    }
+    countdownEl.textContent = Math.ceil(diff / 1000);
+    requestAnimationFrame(loop);
+  };
+  loop();
+}
+
+ws.onmessage = e => {
+  const msg = JSON.parse(e.data);
+  if (msg.type !== "STATE") return;
+
+  const pct = Math.min(100, (msg.count / msg.max) * 100);
+  fill.setAttribute("y", 260 - 2.6 * pct);
+  countEl.textContent = `${msg.count} delegates joined`;
+
+  if (msg.revealTime && !revealStarted) {
+    revealStarted = true;
+    updateCountdown(msg.revealTime);
+  }
+};
+</script>
+</body>
+</html>
